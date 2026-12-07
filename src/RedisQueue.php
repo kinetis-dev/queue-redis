@@ -39,9 +39,9 @@ use function Amp\delay;
  * expiry forward at half the window for as long as the handler is
  * running. `QUEUE_VISIBILITY_TIMEOUT_SECONDS` therefore sizes how long a
  * *crashed* worker's job waits to come back, not how long a job may
- * take. Delivery is still at-least-once — a worker that dies stops
+ * take. Delivery is still at-least-once (a worker that dies stops
  * renewing, and a handler that never yields to the event loop is never
- * renewed — so handlers must still be idempotent.
+ * renewed), so handlers must still be idempotent.
  *
  * The member stored in the leased set is the exact envelope string handed
  * back on QueuedJob::$handle, and that string is the delivery's fence.
@@ -59,17 +59,17 @@ use function Amp\delay;
  *   otherwise failing leased key aborts the script before the sole
  *   pending copy is gone.
  * - release() and lease reclaim both check that the exact member is still
- *   leased, write the incremented-attempt replacement onto pending — or,
+ *   leased, write the incremented-attempt replacement onto pending (or,
  *   for a release() carrying a delay, into the delayed set with a due
- *   score — and then remove the old member. Two sweepers racing each
+ *   score) and then remove the old member. Two sweepers racing each
  *   other, or a sweep racing a settlement, therefore produce one winner:
  *   the loser's check fails and it writes nothing.
  * - ack() and fail() remove only the exact member, and read the removal
  *   count back so a delivery that is already over is reported rather than
  *   silently accepted.
  *
- * pop() sweeps each named queue in priority order — promote due delayed
- * jobs, reclaim expired leases, then reserve — and paces itself with
+ * pop() sweeps each named queue in priority order (promote due delayed
+ * jobs, reclaim expired leases, then reserve) and paces itself with
  * Amp\delay() bounded by the caller's own deadline. There is no blocking
  * Redis command and no reaper process: a blocking list move cannot
  * install a sorted-set lease in the same atomic step, and the sweep every
@@ -77,7 +77,7 @@ use function Amp\delay;
  *
  * Redis has no per-job columns, so bookkeeping travels inside the JSON
  * payload: the envelope is exactly {id, pushedAt, class, args, attempts,
- * maxAttempts, metadata} and all seven keys are required — `metadata`
+ * maxAttempts, metadata} and all seven keys are required, `metadata`
  * included, whose absence means a truncated envelope rather than "none
  * was stored". decodeQueuedJob() validates each against the shape
  * encode() writes before a QueuedJob exists; anything else settles
@@ -98,7 +98,7 @@ final class RedisQueue implements ClearableQueueInterface, DisposableQueueInterf
     /**
      * A ceiling on how many delayed jobs promoteDelayedJobs() moves in one
      * call. Without one, a large ready backlog is read and moved entirely
-     * inside a single Lua script — Redis executes one command at a time,
+     * inside a single Lua script. Redis executes one command at a time,
      * so every other client sharing this Redis (cache reads, other
      * queues) stalls for the full duration. Redis's own Lua time-limit
      * setting doesn't help once writes have started: it warns/blocks
@@ -157,7 +157,7 @@ final class RedisQueue implements ClearableQueueInterface, DisposableQueueInterf
      * ARGV[3] is the replacement's due time, or 0 for "available now".
      * Choosing between the delayed sorted set and the pending list
      * happens inside the same script as the fence, so a delayed retry is
-     * one indivisible transition exactly as an immediate one is — there
+     * one indivisible transition exactly as an immediate one is; there
      * is no window where the member is neither leased nor stored. A real
      * due score is a Unix time, so 0 can never collide with one.
      */
@@ -195,7 +195,7 @@ final class RedisQueue implements ClearableQueueInterface, DisposableQueueInterf
      * $redis is the caller's client and stays the caller's to close:
      * $disposer is null here, so dispose() releases nothing. Amp's
      * RedisClient exposes no close of its own, so a caller owning the
-     * transport underneath it passes the operation that closes that —
+     * transport underneath it passes the operation that closes that:
      * `$client->close(...)` on the {@see \Kinetis\Redis\Client} the
      * link came from, which is what
      * {@see RedisQueueFactory::fromConfig()} does for the client it
@@ -376,15 +376,15 @@ final class RedisQueue implements ClearableQueueInterface, DisposableQueueInterf
     /**
      * Replaces this delivery's leased member with an envelope carrying
      * the attempt it just consumed. The replacement is written only if
-     * that exact member is still leased, so a duplicate release() — a
+     * that exact member is still leased, so a duplicate release() (a
      * stale handle, or a retry after a connection drop whose server-side
-     * outcome is unknown — raises Exception\StaleJobHandleException
+     * outcome is unknown) raises Exception\StaleJobHandleException
      * instead of enqueueing a second copy.
      *
      * $delaySeconds sends the replacement to the same `:delayed` sorted
      * set a delayed push() writes to, scored `now + $delaySeconds` off
-     * this process's own clock — the clock promoteDelayedJobs() compares
-     * against — so a retry waits exactly the way a delayed enqueue does
+     * this process's own clock (the clock promoteDelayedJobs() compares
+     * against), so a retry waits exactly the way a delayed enqueue does
      * and needs no second mechanism. 0 keeps the pending-list path.
      */
     #[\Override]
@@ -423,7 +423,7 @@ final class RedisQueue implements ClearableQueueInterface, DisposableQueueInterf
 
     /**
      * One RENEW_SCRIPT round trip against this delivery's own envelope.
-     * Nothing is returned and nothing is raised for a lapsed delivery —
+     * Nothing is returned and nothing is raised for a lapsed delivery;
      * see Kinetis\Queue\RenewableQueueInterface for why the count is
      * not a truthful fence here. A transport failure propagates like any
      * other command's.
@@ -442,8 +442,8 @@ final class RedisQueue implements ClearableQueueInterface, DisposableQueueInterf
     }
 
     /**
-     * Work a worker could pick up: pending, delayed — a delayed job is
-     * outstanding even while its own delay keeps it from being popped —
+     * Work a worker could pick up: pending, delayed (a delayed job is
+     * outstanding even while its own delay keeps it from being popped)
      * and leases past their expiry, which the next pop() reclaims. Live
      * leases belong to a worker already and are excluded. Counted in one
      * script so the three reads share the server clock the expiry
@@ -534,7 +534,7 @@ final class RedisQueue implements ClearableQueueInterface, DisposableQueueInterf
 
     /**
      * Returns 1 when this caller performed the transition and 0 when the
-     * member was no longer leased — the fence release() reports on and
+     * member was no longer leased: the fence release() reports on and
      * reclaimExpiredLeases() reads to decide it lost a race.
      *
      * $dueAt is the Unix time the replacement becomes poppable, or 0 for
@@ -597,8 +597,8 @@ final class RedisQueue implements ClearableQueueInterface, DisposableQueueInterf
 
     /**
      * The envelope that replaces $oldPayload once its attempt is spent:
-     * the same job with QueuedJob::$attempts — the completed-attempt
-     * count including this delivery — persisted.
+     * the same job with QueuedJob::$attempts (the completed-attempt
+     * count including this delivery) persisted.
      *
      * id/pushedAt are carried over from the envelope being replaced, not
      * regenerated. A fresh id only needs to be unique between independent
@@ -625,11 +625,11 @@ final class RedisQueue implements ClearableQueueInterface, DisposableQueueInterf
     }
 
     /**
-     * Writes every field of the envelope, identity included — the id and
+     * Writes every field of the envelope, identity included. The id and
      * pushedAt are always the caller's own, never invented here: push()
      * generates a fresh pair per *independent* push (which is what keeps
      * two envelopes with byte-identical job data from ever becoming the
-     * same string — the delayed and leased sorted sets both need their
+     * same string, since the delayed and leased sorted sets both need their
      * members to be unique), and a retry passes the pair it read off the
      * envelope being replaced.
      *
@@ -647,7 +647,7 @@ final class RedisQueue implements ClearableQueueInterface, DisposableQueueInterf
             'metadata' => $metadata,
             // PRESERVE_ZERO_FRACTION: without it, an integral-valued
             // float argument (4.0) encodes as "4" and decodes back as
-            // an int — a silent type change JobSerializer::serialize()'s
+            // an int, a silent type change JobSerializer::serialize()'s
             // own portable-value contract promises never happens.
         ], JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
     }
@@ -657,9 +657,9 @@ final class RedisQueue implements ClearableQueueInterface, DisposableQueueInterf
      * than read optionally: `id` keeps two byte-identical jobs from
      * collapsing into one member of a sorted set, and `pushedAt` is the
      * original enqueue time every retry carries forward. Both are checked
-     * against the exact shape encode() writes — `id` is
+     * against the exact shape encode() writes (`id` is
      * bin2hex(random_bytes(16)), `pushedAt` a positive Unix time
-     * json_decode() returned as a native integer — because accepting a
+     * json_decode() returned as a native integer) because accepting a
      * wider shape here would mean carrying an identity the sorted set's
      * uniqueness never rested on.
      *
@@ -691,7 +691,7 @@ final class RedisQueue implements ClearableQueueInterface, DisposableQueueInterf
 
     /**
      * One Lua script does the read (ZRANGEBYSCORE, bounded by
-     * DELAYED_PROMOTION_BATCH_SIZE — see that constant's own docblock)
+     * DELAYED_PROMOTION_BATCH_SIZE; see that constant's own docblock)
      * and every move (ZREM+LPUSH per ready member) as a single indivisible
      * unit, so two workers calling this concurrently are serialized by
      * Redis itself: whichever runs first moves its whole batch of ready

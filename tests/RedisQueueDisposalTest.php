@@ -22,7 +22,7 @@ use ReflectionProperty;
 /**
  * Who closes the connection, and when. `Amp\Redis\RedisClient` is a
  * command facade with no close of its own, so the transport this queue
- * can own is the {@see Client} its link came from — the object the
+ * can own is the {@see Client} its link came from, the object the
  * factory keeps hold of for exactly that reason. Nothing here connects:
  * a Client opens its socket on the first command, so the whole file
  * runs with no Redis reachable, which is also what makes it the check
@@ -55,7 +55,7 @@ final class RedisQueueDisposalTest extends TestCase
     }
 
     /**
-     * A client the caller built stays the caller's — the queue was lent
+     * A client the caller built stays the caller's: the queue was lent
      * a command facade, not given a connection to close, so disposal
      * puts nothing on the wire and ends nothing.
      */

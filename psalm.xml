@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!--
     errorLevel="8" is Psalm's loosest, most-permissive level (1
-    is Psalm's strictest) — the opposite direction from PHPStan's own
+    is Psalm's strictest), the opposite direction from PHPStan's own
     `level: 8` in phpstan.neon, which IS PHPStan's strictest level. The two
     `8`s are not comparable strictness settings despite the shared number.
 -->

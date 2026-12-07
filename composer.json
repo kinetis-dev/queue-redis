@@ -1,6 +1,6 @@
 {
     "name": "kinetis/queue-redis",
-    "description": "A Redis-backed queue implementation for kinetis/queue's QueueInterface — finite leases over pending/leased/delayed keys, so a crashed worker's job is redelivered rather than stranded.",
+    "description": "A Redis-backed queue implementation for kinetis/queue's QueueInterface: finite leases over pending/leased/delayed keys, so a crashed worker's job is redelivered rather than stranded.",
     "type": "library",
     "license": "MIT",
     "authors": [
@@ -18,8 +18,8 @@
     },
     "require-dev": {
         "infection/infection": "^0.35.15",
-        "phpstan/phpstan": "^2.2.8",
-        "phpunit/phpunit": "^13.3.3",
+        "phpstan/phpstan": "^2.4.0",
+        "phpunit/phpunit": "^13.5.1",
         "vimeo/psalm": "^7.29.0"
     },
     "autoload": {

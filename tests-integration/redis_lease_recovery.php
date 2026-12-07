@@ -10,7 +10,7 @@ declare(strict_types=1);
  * Only a real server proves this. The lease clock is Redis's own TIME,
  * the expiry sweep is a ZRANGEBYSCORE inside a Lua script, and the
  * conditional replacement that makes one reclaimer the winner depends on
- * Redis executing that script indivisibly — none of which a fake can
+ * Redis executing that script indivisibly, none of which a fake can
  * stand in for. The lease is two seconds so the waits stay short.
  */
 
@@ -104,7 +104,7 @@ check('the redelivery settles normally', $redis->getSortedSet($leasedKey)->getSi
 
 // An unwritable lease destination must never cost the job. pop() sweeps
 // expired leases before it reserves, so a wrong-typed leased key fails
-// there first — what this proves is the public operation's outcome: it
+// there first. What this proves is the public operation's outcome: it
 // raises, and the only copy of the job is still pending afterward. The
 // reserve script's own lease-before-remove ordering is proven by the
 // unit suite's source-order assertion.

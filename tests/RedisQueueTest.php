@@ -34,7 +34,7 @@ use function Amp\Redis\createRedisClient;
  * pointed at a dead port is safe to construct for those.
  *
  * The rest script the wire. What they prove is not that Redis moves an
- * entry — only a real server does that, in tests-integration/ — but
+ * entry (only a real server does that, in tests-integration/) but
  * which commands this class issues, against which keys, in which order,
  * and what it makes of each reply: the lease it installs on a
  * reservation, the sweep pop() performs before reserving, the
@@ -46,8 +46,8 @@ use function Amp\Redis\createRedisClient;
 final class RedisQueueTest extends TestCase
 {
     /**
-     * One value of the exact shape push() writes for `id` — 32 lowercase
-     * hexadecimal characters — held fixed so a test that corrupts some
+     * One value of the exact shape push() writes for `id` (32 lowercase
+     * hexadecimal characters), held fixed so a test that corrupts some
      * other field isn't rejected for its identity first.
      */
     private const string VALID_ID = '0123456789abcdef0123456789abcdef';
@@ -58,8 +58,8 @@ final class RedisQueueTest extends TestCase
     }
 
     /**
-     * A complete, current envelope — the seven keys encode() writes, with
-     * the values it writes them as — for a test that then corrupts one
+     * A complete, current envelope (the seven keys encode() writes, with
+     * the values it writes them as) for a test that then corrupts one
      * field. $overrides replaces a field's value; $missing drops a key
      * outright, the one corruption a value override can't express.
      *
@@ -89,7 +89,7 @@ final class RedisQueueTest extends TestCase
 
     /**
      * Drives decodeQueuedJob() over a whole set of rejected values for
-     * one field in a single test — expectException() can only assert one
+     * one field in a single test: expectException() can only assert one
      * throw per test, and a rule like "32 lowercase hex characters" is
      * only pinned down by the near-misses it turns away, not by any one
      * of them.
@@ -157,8 +157,8 @@ final class RedisQueueTest extends TestCase
 
     /**
      * decodeQueuedJob()'s own $decoded['attempts']/['maxAttempts'] read is
-     * where a corrupted JSON payload's malformed value is actually caught
-     * — proven directly with a hand-built payload, not merely at
+     * where a corrupted JSON payload's malformed value is actually caught,
+     * proven directly with a hand-built payload, not merely at
      * QueueContract::storedInt()'s own unit level, so the wiring
      * between the two is exercised too.
      */
@@ -240,7 +240,7 @@ final class RedisQueueTest extends TestCase
 
     /**
      * A JSON *list* args value ("args": ["value"], no object keys) is a
-     * real, distinct malformed shape from "not an array at all" above —
+     * real, distinct malformed shape from "not an array at all" above;
      * is_array() alone would have accepted it. Confirming it throws
      * MalformedQueuedJobDataException here, from decodeQueuedJob()
      * itself (the function reserveImmediately()/reserveBlocking() wrap
@@ -276,7 +276,7 @@ final class RedisQueueTest extends TestCase
 
     /**
      * encode() always writes the `maxAttempts` key, even when its own
-     * value is null (see that method's own docblock) — so a payload
+     * value is null (see that method's own docblock), so a payload
      * missing the key entirely, not merely one with an explicit null
      * value, is a sign of a truncated or otherwise corrupted envelope.
      * A plain `?? null` read could never tell the two apart; this proves
@@ -298,7 +298,7 @@ final class RedisQueueTest extends TestCase
     /**
      * `id` is what keeps two byte-identical jobs from collapsing into
      * one member of the delayed sorted set, and release() carries it
-     * across every retry — so an envelope without it is corrupted
+     * across every retry, so an envelope without it is corrupted
      * storage, caught here rather than reaching release() as a job with
      * no identity to preserve.
      */
@@ -320,7 +320,7 @@ final class RedisQueueTest extends TestCase
      * decoder accepts is 32 lowercase hexadecimal characters and nothing
      * else. Every value here is a near miss an "any non-empty string"
      * rule would have let through as an identity release() then carries
-     * across retries — one the delayed sorted set's own uniqueness never
+     * across retries, one the delayed sorted set's own uniqueness never
      * rested on.
      */
     public function test_decode_queued_job_rejects_every_id_outside_the_current_encoder_shape(): void
@@ -374,7 +374,7 @@ final class RedisQueueTest extends TestCase
      * hands back as a native, positive integer. The numeric strings here
      * are exactly what QueueContract::storedInt() accepts for
      * the backends that keep the same bookkeeping in text columns and
-     * headers — this envelope never stores one, so the decoder turns
+     * headers; this envelope never stores one, so the decoder turns
      * them away alongside a float, a bool, a null, an array, and any
      * timestamp of zero or below.
      */
@@ -399,8 +399,8 @@ final class RedisQueueTest extends TestCase
     }
 
     /**
-     * encode() always writes the `metadata` key — an empty map when a job
-     * carries none — so a missing key is a truncated envelope.
+     * encode() always writes the `metadata` key (an empty map when a job
+     * carries none), so a missing key is a truncated envelope.
      * QueueContract::storedMetadata() reads an absent value as that
      * same empty map, on behalf of the backends that write the field only
      * when a caller supplied metadata, so without a presence check of its
@@ -421,12 +421,12 @@ final class RedisQueueTest extends TestCase
 
     /**
      * The real mechanism every push()/pop() ultimately relies on: a
-     * JobSerializer::serialize()-normalized payload — a float, a nested
-     * list of maps, an enum case's backing value — survives encode()
+     * JobSerializer::serialize()-normalized payload (a float, a nested
+     * list of maps, an enum case's backing value) survives encode()
      * (real json_encode with JSON_PRESERVE_ZERO_FRACTION) followed by
      * decodeQueuedJob() (real json_decode) with every value's exact type
      * intact, the float included. Both are private, invoked via
-     * reflection — PHPUnit's `?ReflectionMethod::invoke()`-based calls
+     * reflection; PHPUnit's `?ReflectionMethod::invoke()`-based calls
      * bypass visibility without needing setAccessible(), and neither
      * method does any I/O for this to be unsafe against.
      */
@@ -604,7 +604,7 @@ final class RedisQueueTest extends TestCase
 
     /**
      * Nothing anywhere means one paced wait, bounded by what is left of
-     * the caller's deadline, and then a return — not a spin, and not a
+     * the caller's deadline, and then a return, not a spin, and not a
      * second sweep the caller has stopped waiting for.
      */
     public function test_pop_paces_its_sweeps_and_reserves_nothing_past_the_deadline(): void
@@ -652,8 +652,8 @@ final class RedisQueueTest extends TestCase
 
     /**
      * The replacement is conditional on the old member still being
-     * leased, so a second sweeper — or a settlement that got there first
-     * — makes this one the loser: it writes nothing further and simply
+     * leased, so a second sweeper (or a settlement that got there first)
+     * makes this one the loser: it writes nothing further and simply
      * carries on to reserve.
      */
     public function test_a_reclaim_that_loses_the_race_writes_nothing_further(): void
@@ -731,8 +731,8 @@ final class RedisQueueTest extends TestCase
 
     /**
      * A delayed retry carries a due time instead, scored the way a
-     * delayed push() scores its own member — this process's clock, the
-     * one promoteDelayedJobs() compares against — and reaches the script
+     * delayed push() scores its own member (this process's clock, the
+     * one promoteDelayedJobs() compares against) and reaches the script
      * as its third argument alongside the delayed key.
      */
     public function test_a_delayed_release_carries_the_due_time_and_the_delayed_key(): void
@@ -861,7 +861,7 @@ final class RedisQueueTest extends TestCase
     }
 
     /**
-     * fail() carries its own operation on the exception, not ack()'s —
+     * fail() carries its own operation on the exception, not ack()'s:
      * QueueWorker reports a lost settlement by which one it attempted.
      */
     public function test_fail_rejects_a_handle_whose_delivery_is_already_over(): void
@@ -879,7 +879,7 @@ final class RedisQueueTest extends TestCase
     /**
      * Work a worker could pick up, counted in one script: pending,
      * delayed, and leases past their expiry. The leased key is addressed
-     * for the expired count alone — the script's own bound is the server
+     * for the expired count alone; the script's own bound is the server
      * clock, which only a real Redis supplies.
      */
     public function test_size_counts_pending_delayed_and_expired_leases_in_one_script(): void
@@ -915,7 +915,7 @@ final class RedisQueueTest extends TestCase
 
     /**
      * A live lease is a job a worker is running and still has to settle,
-     * so clear() must never reach the leased key — asserted over every
+     * so clear() must never reach the leased key, asserted over every
      * parameter that went to the wire, so a third key added later fails
      * here too.
      */
@@ -931,7 +931,7 @@ final class RedisQueueTest extends TestCase
     }
 
     /**
-     * A malformed name is turned away before any command reaches Redis —
+     * A malformed name is turned away before any command reaches Redis,
      * proven by the empty command log, not merely by an unreachable
      * server refusing the connection.
      */
@@ -1002,7 +1002,7 @@ final class RedisQueueTest extends TestCase
 
     /**
      * A reply of 0 is what ZADD answers for a member whose score did not
-     * change — which a renewal landing in the same second as the
+     * change, which a renewal landing in the same second as the
      * previous one produces. It is not evidence of a stale receipt, so
      * nothing is raised and nothing else is sent.
      */

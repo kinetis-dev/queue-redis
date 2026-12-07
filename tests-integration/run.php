@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Real-backend coverage for RedisQueue's ordinary delivery cycle: push,
  * reserve, settle, priority order, and malformed-message settlement.
- * Only a real server proves these — the unit suite scripts the wire, but
+ * Only a real server proves these: the unit suite scripts the wire, but
  * whether Redis actually removed the member a settlement named is a
  * question the server has to answer. Lease expiry and crash recovery
  * live in redis_lease_recovery.php.
@@ -118,7 +118,7 @@ function runPrioritySweepTimingCheck(QueueInterface $queue): void
         $found?->args['message'] === 'found-immediately',
     );
     check(
-        "RedisQueue: found well under 1 real second — took {$elapsed}s",
+        "RedisQueue: found well under 1 real second: took {$elapsed}s",
         $elapsed < 1.0,
     );
 
@@ -130,8 +130,8 @@ function runPrioritySweepTimingCheck(QueueInterface $queue): void
  * A message that has already been reserved but turns out to be malformed
  * once decoded must not strand the poison payload under its lease, or
  * crash the worker. Written directly onto the pending list with a real,
- * raw push — not through push(), which would never accept malformed data
- * — the same corruption a hand-edited Redis value or a non-Kinetis
+ * raw push (not through push(), which would never accept malformed data),
+ * the same corruption a hand-edited Redis value or a non-Kinetis
  * publisher would produce. Only a real Redis round trip proves the
  * exact-member removal this backend's settle callback issues genuinely
  * empties the leased set rather than merely appearing to under a fake.
@@ -139,9 +139,9 @@ function runPrioritySweepTimingCheck(QueueInterface $queue): void
  * Every case below is a complete, current envelope with exactly one
  * field corrupted, so what it proves is that field's own rule and not
  * some earlier check firing first. The identity and required-key cases
- * — a missing `metadata`, an `id` outside the 32-lowercase-hex shape
+ * (a missing `metadata`, an `id` outside the 32-lowercase-hex shape
  * push() writes, a `pushedAt` stored as a numeric string or as a
- * non-positive timestamp — are the ones a looser decoder would accept
+ * non-positive timestamp) are the ones a looser decoder would accept
  * as a job, which is why each is walked all the way through a real
  * reservation to a real settlement here rather than only at the unit
  * level.
@@ -194,7 +194,7 @@ function runMalformedMessageChecks(RedisClient $redis, RedisQueue $queue): void
 
         check("RedisQueue: pop() throws MalformedJobSettledException for a reserved message with {$label}", $threw !== null);
         check("RedisQueue: the settled exception names the right queue for {$label}", $threw?->queue === $queueName);
-        check("RedisQueue: nothing left leased after {$label} — the poison payload was removed, not stranded", $redis->getSortedSet($leasedKey)->getSize() === 0);
+        check("RedisQueue: nothing left leased after {$label}: the poison payload was removed, not stranded", $redis->getSortedSet($leasedKey)->getSize() === 0);
         check("RedisQueue: nothing left in pending either after {$label}", $redis->getList($pendingKey)->getSize() === 0);
     }
 

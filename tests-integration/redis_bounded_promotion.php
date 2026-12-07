@@ -7,7 +7,7 @@ declare(strict_types=1);
  * bounds how many ready delayed jobs it moves in one Lua script call
  * (RedisQueue::DELAYED_PROMOTION_BATCH_SIZE), rather than materializing
  * and moving an unbounded ZRANGEBYSCORE result inside one indivisible
- * script — Redis executes one command at a time, so an unbounded batch
+ * script. Redis executes one command at a time, so an unbounded batch
  * would stall every other client sharing this Redis for the full
  * promotion duration under a large backlog.
  *
@@ -16,7 +16,7 @@ declare(strict_types=1);
  * one promotion pass via a single pop() call (pop() calls
  * promoteDelayedJobs() once per queue per loop iteration, before it reads
  * pending) and confirm the delayed sorted set still holds the un-promoted
- * remainder — proof the whole backlog was not moved in that one call.
+ * remainder, proof the whole backlog was not moved in that one call.
  * pop()'s own outer while(true) loop already repeats the promotion on
  * every subsequent iteration, which is what lets the remainder drain over
  * further polls without needing any change to that loop.
@@ -53,7 +53,7 @@ $redisHost = getenv('REDIS_HOST') ?: '127.0.0.1';
 $redis = createRedisClient("redis://{$redisHost}:6379");
 $queue = new RedisQueue($redis);
 
-// A private constant on RedisQueue — read via reflection rather than
+// A private constant on RedisQueue, read via reflection rather than
 // hardcoding a second copy of the number here, so this test can't
 // silently drift from whatever the real batch size actually is.
 $batchSize = (new ReflectionClassConstant(RedisQueue::class, 'DELAYED_PROMOTION_BATCH_SIZE'))->getValue();
@@ -102,13 +102,13 @@ check(
 );
 
 // pop()'s own outer loop calls promoteDelayedJobs() again on its next
-// iteration — draining the remainder over subsequent polls needs no
+// iteration; draining the remainder over subsequent polls needs no
 // change to that loop, only proven here by actually calling pop() again
 // until the backlog is gone. Draining is driven by size() (pending +
 // delayed), not the delayed set alone: every later pop() also re-triggers
 // promoteDelayedJobs() before popping just one job, so the delayed set
 // can empty out well before everything it fed into pending has actually
-// been popped — checking delayed alone would stop this loop early and
+// been popped; checking delayed alone would stop this loop early and
 // leave real, unpopped work sitting in pending.
 if ($job !== null) {
     $queue->ack($job);

@@ -11,12 +11,12 @@ use Kinetis\QueueRedis\RedisQueueFactory;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Construction only — createRedisClient() never connects eagerly (the
+ * Construction only: createRedisClient() never connects eagerly (the
  * same fact kinetis/cache-redis's own RedisSimpleCacheTest relies on),
  * so this is safe to run with no real Redis server reachable.
  * RedisQueue's own backend-specific correctness (the reliable-queue
  * ack/release mechanics, priority-queue cycling) is deliberately never
- * unit-tested against a fake — see tests-integration/.
+ * unit-tested against a fake; see tests-integration/.
  */
 final class RedisQueueFactoryTest extends TestCase
 {

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * One racing worker for redis_delayed_race.php — a genuinely separate OS
+ * One racing worker for redis_delayed_race.php: a genuinely separate OS
  * process, not a Fiber within the orchestrator's own process, since the
  * actual bug being proven fixed (every delayed job running once per
  * polling worker) only reproduces across real concurrent processes each

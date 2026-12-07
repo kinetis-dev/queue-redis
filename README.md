@@ -23,7 +23,7 @@ API-first applications, developed in the
 [kinetis-dev/kinetis](https://github.com/kinetis-dev/kinetis) monorepo.
 
 Adds Redis as a queue backend. `push()`/`pop()`/`ack()`/`release()`/`fail()`
-work exactly like any other backend — only your configuration changes. A
+work exactly like any other backend; only your configuration changes. A
 reservation is a finite lease: `pop()` moves a job from the queue's
 `pending` list into a `leased` sorted set scored with an expiry, and any
 worker's next `pop()` returns a lease past its expiry to `pending` with
@@ -43,7 +43,7 @@ The factory opens the queue's own `Kinetis\Redis\Client` and hands the
 queue that client's `close()`, so `RedisQueue` declares
 `Kinetis\Queue\DisposableQueueInterface` and `dispose()` ends the
 connection when the worker does. Building one yourself means registering
-that — `$app->onDispose($queue->dispose(...))`; the bootstrap behind
+that (`$app->onDispose($queue->dispose(...))`); the bootstrap behind
 `QUEUE_CONNECTION=redis` already does. A `RedisQueue` constructed
 directly around an `Amp\Redis\RedisClient` you built closes nothing:
 that facade exposes no close, and the transport under it stays yours.
@@ -88,8 +88,8 @@ QUEUE_VISIBILITY_TIMEOUT_SECONDS=300
 
 `QUEUE_VISIBILITY_TIMEOUT_SECONDS` is how long a reservation is leased
 before any worker may reclaim it. It defaults to 300 and must be a
-positive integer. Every other key this backend reads — `REDIS_HOST`/
-`REDIS_URL`/`REDIS_TLS`/... — is the exact one [`kinetis/cache-redis`](https://github.com/kinetis-dev/cache-redis)'s
+positive integer. Every other key this backend reads (`REDIS_HOST`/
+`REDIS_URL`/`REDIS_TLS`/...) is the exact one [`kinetis/cache-redis`](https://github.com/kinetis-dev/cache-redis)'s
 `RedisSimpleCache` already reads, scoped by the queue connection's name
 the same way every other backend is (see
 [kinetis.dev/docs/queue.html](https://kinetis.dev/docs/queue.html#named-connections)). The connection's own `REDIS_CLUSTER`
@@ -115,4 +115,4 @@ Requires PHP 8.4 or 8.5, [`kinetis/framework`](https://github.com/kinetis-dev/fr
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

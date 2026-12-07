@@ -15,7 +15,7 @@ use Kinetis\Redis\Endpoint;
 
 /**
  * Builds the Redis queue backend for a connection whose selector is
- * `redis` (`QUEUE_CONNECTION=redis` for the default one) — called by
+ * `redis` (`QUEUE_CONNECTION=redis` for the default one). Called by
  * `kinetis/queue`'s own `QueueFactory::fromConfig()`, gated behind a
  * `class_exists()` check so core never depends on this package directly,
  * the same pattern used for every other optional queue backend

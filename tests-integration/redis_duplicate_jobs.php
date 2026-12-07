@@ -5,14 +5,14 @@ declare(strict_types=1);
 /**
  * Permanent regression coverage for the delayed-job duplicate-collapse
  * bug: RedisQueue's delayed sorted set used the job's own JSON payload as
- * its member, and sorted-set members are unique — pushing the exact same
+ * its member, and sorted-set members are unique, so pushing the exact same
  * class/args/attempts/maxAttempts twice as delayed jobs produced one
  * member, not two, silently losing the second job outright.
  * RedisQueue::encode() now stamps a fresh, cryptographically random `id`
  * into every envelope, which is what makes two otherwise-identical
  * envelopes different strings. Two duplicate immediate pushes are also
  * checked here, even though a plain Redis list never had a uniqueness
- * constraint to begin with — a permanent guard against a future refactor
+ * constraint to begin with, as a permanent guard against a future refactor
  * accidentally routing pending jobs through a set-like structure too.
  */
 

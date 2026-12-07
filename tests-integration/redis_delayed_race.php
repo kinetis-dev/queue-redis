@@ -7,7 +7,7 @@ declare(strict_types=1);
  * in RedisQueue::promoteDelayedJobs() (every delayed job used to run once
  * per polling worker, because ZREM's return value was ignored). Pushes a
  * batch of delayed jobs, then races several genuinely separate OS
- * processes (proc_open(), not Fibers — the bug only reproduces across
+ * processes (proc_open(), not Fibers; the bug only reproduces across
  * real concurrent processes) popping them concurrently, and checks that
  * every job was delivered exactly once in total, not once per worker.
  */

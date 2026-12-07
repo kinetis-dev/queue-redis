@@ -10,8 +10,8 @@ use Amp\Redis\Protocol\RedisValue;
 use RuntimeException;
 
 /**
- * The one seam a RedisClient is built over — Amp\Redis\RedisClient takes
- * a RedisLink and routes every command through it — so the exact command
+ * The one seam a RedisClient is built over (Amp\Redis\RedisClient takes
+ * a RedisLink and routes every command through it), so the exact command
  * an operation puts on the wire, and the reply it reads back, are both
  * under a test's control with no server involved.
  *
